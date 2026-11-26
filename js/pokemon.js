@@ -1,33 +1,40 @@
 let searchBtn = document.getElementById('searchBtn');
-searchBtn.addEventListener('click', search);
 const albumInfo  = document.getElementById("albumInfo");
 const albumImage = document.getElementById("albumImage");
 const artist     = document.getElementById("artist");
 const artistName = document.querySelector("#artistName");
+const albumDetails = document.getElementById("albumDetails");
 
 const trackPanel = document.getElementById("trackPanel");
 const trackList  = document.getElementById("trackList");
+const pokemonDescription = document.getElementById("pokemonDescription");
 
-const prevButton = document.querySelector("#prevButton");
-const nextButton = document.querySelector("#nextButton");
-const info = document.querySelector("#info");
-
+const prevPage = document.querySelector("#prevPage");
+const nextPage = document.querySelector("#nextPage");
 const albumList = document.getElementById('albumList')
+const statusMessages = document.getElementById("statusMessages");
+const showStatus = document.getElementById("showStatus");
+
+showStatus.addEventListener('click', () => {
+	if (statusMessages.classList.contains('hidden')) {
+		showStatus.textContent = "Hide Status";
+	} else {
+		showStatus.textContent = "Show Status";
+	}
+    statusMessages.classList.toggle('hidden');
+});
+
+searchBtn.addEventListener('click',() => search(artist.value.trim()));
+
+function addStatusMessage(message) {
+	const entry = document.createElement("div");
+	const timestamp = new Date().toLocaleTimeString();
+	entry.textContent = `[${timestamp}] ${message}`;
+	statusMessages.appendChild(entry);
+	statusMessages.scrollTop = statusMessages.scrollHeight;
+}
 
 let page = 1;
-
-prevButton.addEventListener("click", () => {
-	if (page > 1) {
-		page--;
-		document.querySelector("#page-number").textContent = page;
-		loadPokemon();
-	}
-});
-nextButton.addEventListener("click", () => {
-	page++;
-	document.querySelector("#page-number").textContent = page;
-	loadPokemon();
-});
 
 function showList(results) {
     results.forEach(({ name }) => {
@@ -48,7 +55,7 @@ function loadPokemon() {
 
     const cached = localStorage.getItem(`pokemon_page_${page}`);
     if (cached) {
-        info.textContent = "From Memory Cache";
+		addStatusMessage(`From Memory Cache: page ${page}`);
         showList(JSON.parse(cached));
         return;
     }
@@ -57,24 +64,55 @@ function loadPokemon() {
 		.then((response) => response.json())
 		.then(({ results }) => {
             localStorage.setItem(`pokemon_page_${page}`, JSON.stringify(results));
-            info.textContent = "From API";
+			addStatusMessage("From API");
             showList(results);
 		})
 		.catch((e) => {
 			console.error("Error loading Pokémon:", e);
-			info.textContent = "Unable to load Pokémon. Please try again later.";
+			addStatusMessage("Unable to load Pokémon. Please try again later.");
 		});
 }
 
-function showDetails(data) {
-	info.innerHTML = "";
-	albumInfo.innerHTML = "";
+//------------------------------------------------------------
+// Search for a Pokémon by name
+// Other interesting PokéAPI endpoints:
+//   /pokemon-species/{id-or-name} — flavor text, habitat, and legendary status
+//   /evolution-chain/{id} — evolution paths
+//   /type/{id-or-name} — type matchups and Pokémon of that type
+//   /ability/{id-or-name} — ability details and associated Pokémon
+//   /move/{id-or-name} — move power, accuracy, and effects
+//   /item/{id-or-name} — item descriptions and effects
+//   /location/{id-or-name} — locations and encounter areas
+//
+//------------------------------------------------------------
+async function search(name) {
+    if (name === "") {
+        return;
+    }
 
-	if (data.length === 0) {
-		info.innerHTML = "<p>No albums found.</p>";
-		return;
-	}
+	addStatusMessage("Searching...");
 
+	const cached = localStorage.getItem(`pokemon_${name}`);
+    if (cached) {
+		addStatusMessage(`From Memory Cache: ${name}`);
+        showDetails(JSON.parse(cached));
+        return;
+    }
+
+	fetch(`https://pokeapi.co/api/v2/pokemon/${name}`)
+		.then((response) => response.json())
+		.then((data) => {
+	        addStatusMessage(`${data.name} From API`);
+            localStorage.setItem(`pokemon_${name}`, JSON.stringify(data));
+			showDetails(data);
+		})
+		.catch((e) => {
+			console.error(`Error loading Pokémon details for ${name}:`, e);
+			alert(`Unable to load Pokémon details. ${name}`);
+        });
+}
+
+function buildDetailsContainer(data) {
 	const spriteImages = Object.entries(data.sprites)
 		.filter(([, url]) => typeof url === "string")
 		.map(([sprite, url]) => `<img src="${url}" alt="${data.name} ${sprite.replace(/_/g, " ")}">`)
@@ -104,54 +142,76 @@ function showDetails(data) {
 			new Audio(button.dataset.cry).play();
 		});
 	});
-	detailsContainer.querySelector("#description-link").addEventListener("click", (event) => {
-		event.preventDefault();
-		getCharacterDescription(data);
-	});
-
-	// document.getElementById("albumImage").src = data.sprites.front_default;
-	// document.getElementById("artistName").textContent = `ID: ${data.name}`;
-	albumInfo.appendChild(detailsContainer);
+	return detailsContainer;
 }
 
-async function search(name) {
-    if (name === "") {
-        return;
-    }
+function showDetails(data) {
+	addStatusMessage("Showing Pokémon details.");
+	albumDetails.innerHTML = "";
 
-    info.innerHTML = "<p>Searching...</p>";
+	if (data.length === 0) {
+		addStatusMessage("No Pokémon found.");
+		return;
+	}
 
-	const cached = localStorage.getItem(`pokemon_${name}`);
-    if (cached) {
-        info.textContent = `From Memory Cache: ${name}`;
-        showDetails(JSON.parse(cached));
-        return;
-    }
-
-	fetch(`https://pokeapi.co/api/v2/pokemon/${name}`)
-		.then((response) => response.json())
-		.then((data) => {
-	        info.textContent = `${data.name} From API`;
-            localStorage.setItem(`pokemon_${name}`, JSON.stringify(data));
-			showDetails(data);
-		})
-		.catch(() => {
-			alert("Unable to load Pokémon details. Please try again later.");
-        });
+	const detailsContainer = buildDetailsContainer(data);
+	albumDetails.appendChild(detailsContainer);
+	getCharacterDescription(data);
 }
+
 
 function getCharacterDescription(data) {
+	const detailsContainer = buildDetailsContainer(data);
+	// trackList.appendChild(detailsContainer);
+
 	const description = document.querySelector("#pokemon-description");
-	info.textContent = "Loading description…";
+	addStatusMessage("Loading description…");
+
+    let cached = localStorage.getItem(data.species.url);
+    if (cached) {
+		const species = JSON.parse(cached);
+		addStatusMessage(`From Memory Cache: species ${data.species.url}`);
+			const entry = species.flavor_text_entries.find((item) => item.language.name === "en");
+			pokemonDescription.textContent = entry
+				? entry.flavor_text.replace(/[\n\f]/g, " ")
+				: "No English description is available.";
+    } else {
 	fetch(data.species.url)
 		.then((response) => response.json())
 		.then((species) => {
+            localStorage.setItem(data.species.url, JSON.stringify(species));
 			const entry = species.flavor_text_entries.find((item) => item.language.name === "en");
-			trackList.textContent = entry
+			pokemonDescription.textContent = entry
 				? entry.flavor_text.replace(/[\n\f]/g, " ")
 				: "No English description is available.";
 		})
-		.catch(() => description.textContent = "Unable to load the description. Please try again later.");
+		.catch(() => {
+			addStatusMessage(`Unable to load species data. ${data.species.url}`);
+		});
+	}
+
+    cached = localStorage.getItem(`location_${data.id}`);
+    if (cached) {
+		const pLocation = JSON.parse(cached);
+		addStatusMessage(`From Memory Cache: page ${page}`);
+			const locationNames = pLocation.locations.map((loc) => loc.name).join(", ");
+			const locationElement = document.createElement("p");
+			locationElement.textContent = `Locations: ${locationNames}`;
+			pokemonDescription.appendChild(locationElement);
+    } else {
+		fetch(`https://pokeapi.co/api/v2/location/${data.id}`)
+		.then((response) => response.json())
+		.then((pLocation) => {
+            localStorage.setItem(`location_${data.id}`, JSON.stringify(pLocation));
+			const locationNames = pLocation.locations.map((loc) => loc.name).join(", ");
+			const locationElement = document.createElement("p");
+			locationElement.textContent = `Locations: ${locationNames}`;
+			pokemonDescription.appendChild(locationElement);
+		})
+		.catch(() => {
+			addStatusMessage(`Unable to load locations. ${data.id}`);
+		});
+	}
 }
 
 //------------------------------------------------------------
@@ -167,7 +227,6 @@ function showAlbumInfo() {
     trackPanel.classList.add("hidden");
 }
 
-
 //------------------------------------------------------------
 // Wire up the Back button
 //------------------------------------------------------------
@@ -181,5 +240,22 @@ document.getElementById("artist").addEventListener("keydown", e => {
         search(name);
     }
 });
+
+//------------------------------------------------------------
+// Wire up the Page button
+//------------------------------------------------------------
+prevPage.addEventListener("click", () => {
+	if (page > 1) {
+		page--;
+		document.querySelector("#page-number").textContent = page;
+		loadPokemon();
+	}
+});
+nextPage.addEventListener("click", () => {
+	page++;
+	document.querySelector("#page-number").textContent = page;
+	loadPokemon();
+});
+
 
 loadPokemon();

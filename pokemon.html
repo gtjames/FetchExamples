@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Deezer Album Search</title>
+    <title>Pokemkon Search</title>
 
     <link rel="stylesheet" href="https://www.w3schools.com/w3css/4/w3.css">
     <link rel="stylesheet" href="https://www.w3schools.com/lib/w3-theme-indigo.css" id="css" >
@@ -27,9 +27,9 @@
 
 <div id="pagination">
     <p>Page: <span id="page-number">1</span></p>
-    <button id="prevButton">Previous</button>
-    <button id="nextButton">Next</button>
-    <p id="info"></p>
+    <button id="prevPage">Previous</button>
+    <button id="nextPage">Next</button>
+    <button id="showStatus" class="niceBtn">Show Status</button>
 </div>
 
 <div class="mainLayout">
@@ -38,10 +38,12 @@
 
     <!-- RIGHT SIDE -->
     <div class="detailsPanel">
+    <div id="statusMessages"></div>
         <!-- Album Details -->
          <div id="albumInfo">
             <button id="frontBtn"> ← Front to Album </button>
             <p>Click an Character on the left to view its tracks.</p>
+            <div id="albumDetails"> </div>
         </div>
 
         <!-- Track List -->
@@ -53,7 +55,7 @@
     </div>
 </div>
 
-<script src="js/poke.js" type="module"></script>
+<script src="js/pokemon.js" type="module"></script>
 <script src="js/menu.js"></script>
 <script>
     makeMeActive("Pokemon");

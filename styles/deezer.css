@@ -131,7 +131,7 @@ header p {
 }
 
 /* Back button */
-#backBtn, #frontBtn {
+#backBtn, #frontBtn, #prevPage, #nextPage, .niceBtn {
     margin-bottom: 15px;
     padding: 8px 16px;
     background: #a259ff;
@@ -141,7 +141,7 @@ header p {
     cursor: pointer;
 }
 
-#backBtn:hover {
+#backBtn:hover, #frontBtn:hover {
     background: #7c3aed;
 }
 
@@ -151,6 +151,15 @@ header p {
     overflow-y: auto;
     border-top: 1px solid #444;
     padding-top: 10px;
+}
+
+#statusMessages {
+  max-height: 8rem;
+  overflow-y: auto;
+  border: 1px solid #ccc;
+  margin: 10px;
+  padding: 10px;
+  border-radius: 6px;
 }
 
 #trackList p {
