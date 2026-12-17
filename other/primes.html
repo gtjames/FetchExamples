@@ -27,6 +27,8 @@
 	let name = document.getElementById('name');
 	let favorite = document.getElementById('favorite');
 	let primefactors = document.getElementById('primefactors');
+	let search = document.getElementById('search');
+	search.addEventListener('click', findPrimes);
 	// document.body.style.backgroundColor = getColorCode();
 
 	document.getElementById('search').addEventListener('click', findPrimes);
@@ -45,13 +47,14 @@
      *-------------------------------------------------------------------------------------------------*/
 	let max =  199999991;		//  the largest prime less than 200M
 
-
 	const start = performance.now();
 	//  we can go as high as 71,751,894 squared.
 	let primes = getPrimes(max);
 	let largestGap = p1 = p2 = 0;
+	let list = [];
 	for (let i = 1; i < primes.length; i++) {
 		if (primes[i] - primes[i - 1] > largestGap) {
+			list.push({p1: primes[i - 1], p2: primes[i], gap: primes[i] - primes[i - 1]});
 			p1 = primes[i - 1];
 			p2 = primes[i];
 			largestGap = p2 - p1;
@@ -59,6 +62,7 @@
 	}
 	const end = performance.now();
 
+	console.log(`Largest gaps: ${JSON.stringify(list)}`);
 	console.log(`Primes from 2 through ${max}: ${primes.length}`);
 	console.log(`Calculation time: ${(end - start).toFixed(3)} ms`);
 
@@ -66,6 +70,7 @@
                         <br>the Largest is ${nfObject.format(primes[primes.length-1])}
 						<br>The Largest Gap is ${nfObject.format(largestGap)}
 						<br>between ${nfObject.format(p1)} and ${nfObject.format(p2)}
+						<br>The Largest Gaps is ${JSON.stringify(list)}}
 						<br>Calculation time: ${(end - start).toFixed(3)} ms`;
 	/*-------------------------------------------------------------------------------------------------
      *  Convenience method to test numbers

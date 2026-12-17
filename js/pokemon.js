@@ -53,17 +53,17 @@ function loadPokemon() {
 	albumList.textContent = "Loading Pokémon…";
 	albumList.innerHTML = "";
 
-    const cached = localStorage.getItem(`pokemon_page_${page}`);
+    const cached = getLS(`pokemon_page_${page}`);
     if (cached) {
 		addStatusMessage(`From Memory Cache: page ${page}`);
-        showList(JSON.parse(cached));
+        showList(cached);
         return;
     }
 
 	fetch(`https://pokeapi.co/api/v2/pokemon?offset=${(page - 1) * 50}&limit=50`)
 		.then((response) => response.json())
 		.then(({ results }) => {
-            localStorage.setItem(`pokemon_page_${page}`, JSON.stringify(results));
+            setLS(`pokemon_page_${page}`, results);
 			addStatusMessage("From API");
             showList(results);
 		})
@@ -92,10 +92,10 @@ async function search(name) {
 
 	addStatusMessage("Searching...");
 
-	const cached = localStorage.getItem(`pokemon_${name}`);
+	const cached = getLS(`pokemon_${name}`);
     if (cached) {
 		addStatusMessage(`From Memory Cache: ${name}`);
-        showDetails(JSON.parse(cached));
+        showDetails(cached);
         return;
     }
 
@@ -103,12 +103,12 @@ async function search(name) {
 		.then((response) => response.json())
 		.then((data) => {
 	        addStatusMessage(`${data.name} From API`);
-            localStorage.setItem(`pokemon_${name}`, JSON.stringify(data));
+            setLS(`pokemon_${name}`, data);
 			showDetails(data);
 		})
 		.catch((e) => {
 			console.error(`Error loading Pokémon details for ${name}:`, e);
-			alert(`Unable to load Pokémon details. ${name}`);
+			addStatusMessage(`Unable to load Pokémon details. ${name}`);
         });
 }
 
@@ -167,9 +167,8 @@ function getCharacterDescription(data) {
 	const description = document.querySelector("#pokemon-description");
 	addStatusMessage("Loading description…");
 
-    let cached = localStorage.getItem(data.species.url);
-    if (cached) {
-		const species = JSON.parse(cached);
+    let species = getLS(`species_${data.id}`);
+    if (species) {
 		addStatusMessage(`From Memory Cache: species ${data.species.url}`);
 			const entry = species.flavor_text_entries.find((item) => item.language.name === "en");
 			pokemonDescription.textContent = entry
@@ -179,22 +178,21 @@ function getCharacterDescription(data) {
 	fetch(data.species.url)
 		.then((response) => response.json())
 		.then((species) => {
-            localStorage.setItem(data.species.url, JSON.stringify(species));
+            setLS(`species_${data.id}`, species);
 			const entry = species.flavor_text_entries.find((item) => item.language.name === "en");
 			pokemonDescription.textContent = entry
 				? entry.flavor_text.replace(/[\n\f]/g, " ")
 				: "No English description is available.";
 		})
-		.catch(() => {
+		.catch((e) => {
 			addStatusMessage(`Unable to load species data. ${data.species.url}`);
 		});
 	}
 
-    cached = localStorage.getItem(`location_${data.id}`);
-    if (cached) {
-		const pLocation = JSON.parse(cached);
-		addStatusMessage(`From Memory Cache: page ${page}`);
-			const locationNames = pLocation.locations.map((loc) => loc.name).join(", ");
+    const pLocation = getLS(`location_${data.id}`);
+    if (pLocation) {
+		addStatusMessage(`From Memory Cache: location ${data.id}`);
+			const locationNames = pLocation.areas.map((loc) => loc.name).join(", ");
 			const locationElement = document.createElement("p");
 			locationElement.textContent = `Locations: ${locationNames}`;
 			pokemonDescription.appendChild(locationElement);
@@ -202,8 +200,8 @@ function getCharacterDescription(data) {
 		fetch(`https://pokeapi.co/api/v2/location/${data.id}`)
 		.then((response) => response.json())
 		.then((pLocation) => {
-            localStorage.setItem(`location_${data.id}`, JSON.stringify(pLocation));
-			const locationNames = pLocation.locations.map((loc) => loc.name).join(", ");
+            setLS(`location_${data.id}`, pLocation);
+			const locationNames = pLocation.areas.map((loc) => loc.name).join(", ");
 			const locationElement = document.createElement("p");
 			locationElement.textContent = `Locations: ${locationNames}`;
 			pokemonDescription.appendChild(locationElement);
@@ -257,5 +255,24 @@ nextPage.addEventListener("click", () => {
 	loadPokemon();
 });
 
+function setLS(key, value) {
+	try {
+		localStorage.setItem(key, JSON.stringify(value));
+		addStatusMessage(`Saved to Memory Cache: ${key}`);
+	} catch (e) {
+		addStatusMessage(`Error saving to Memory Cache: ${key}`);
+	}
+}
+
+function getLS(key) {
+	const cached = localStorage.getItem(key);
+	if (cached) {
+		addStatusMessage(`From Memory Cache: ${key}`);
+		return JSON.parse(cached);
+	} else {
+		addStatusMessage(`No Memory Cache found for: ${key}`);
+		return null;
+	}
+}
 
 loadPokemon();
